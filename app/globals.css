@@ -1,0 +1,275 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  /* Identidade do simulador de Árvore B: grafite, azul e cores semânticas. */
+  color-scheme: dark;
+  --background: #10151c;
+  --foreground: #edf2f7;
+  --card: #19212b;
+  --card-foreground: #edf2f7;
+  --popover: #202a36;
+  --popover-foreground: #edf2f7;
+  --primary: #7cb7ff;
+  --primary-foreground: #101a29;
+  --secondary: #29384b;
+  --secondary-foreground: #e8f0fa;
+  --muted: #202a36;
+  --muted-foreground: #abb9ca;
+  --accent: #2b3c50;
+  --accent-foreground: #edf2f7;
+  --destructive: #a52b46;
+  --destructive-foreground: #ffffff;
+  --border: #455469;
+  --input: #526379;
+  --ring: #7cb7ff;
+  --chart-1: #7cb7ff;
+  --chart-2: #6ee7b7;
+  --chart-3: #fbd36c;
+  --chart-4: #c4b5fd;
+  --chart-5: #fdba9a;
+  --radius: 0.65rem;
+  --sidebar: #19212b;
+  --sidebar-foreground: #edf2f7;
+  --sidebar-primary: #7cb7ff;
+  --sidebar-primary-foreground: #101a29;
+  --sidebar-accent: #2b3c50;
+  --sidebar-accent-foreground: #edf2f7;
+  --sidebar-border: #455469;
+  --sidebar-ring: #7cb7ff;
+
+  --canvas: #141b23;
+  --canvas-dot: #344354;
+  --node-fill: #283444;
+  --node-border: #8192a8;
+  --node-divider: #65788f;
+  --node-text: #f1f5f9;
+  --tree-edge: #8495ab;
+  --action-active: #7cb7ff;
+  --action-insert: #fdba9a;
+  --action-search: #fbd36c;
+  --action-restructure: #c4b5fd;
+  --action-delete: #fb8fa5;
+  --action-success: #6ee7b7;
+}
+
+/* Cada cor descreve uma ação, nunca uma propriedade da Árvore B. */
+[data-tone="active"] { --tone: var(--action-active); }
+[data-tone="insert"] { --tone: var(--action-insert); }
+[data-tone="search"] { --tone: var(--action-search); }
+[data-tone="restructure"] { --tone: var(--action-restructure); }
+[data-tone="delete"] { --tone: var(--action-delete); }
+[data-tone="success"] { --tone: var(--action-success); }
+[data-tone="neutral"] { --tone: var(--muted-foreground); }
+.semantic-chip {
+  color: var(--tone, var(--muted-foreground));
+  background: color-mix(in srgb, var(--tone, var(--muted-foreground)) 12%, var(--card));
+  border-color: color-mix(in srgb, var(--tone, var(--muted-foreground)) 60%, var(--card));
+}
+.semantic-chip:hover { color: var(--tone, var(--muted-foreground)); }
+.semantic-panel { border-color: color-mix(in srgb, var(--tone, var(--muted-foreground)) 65%, var(--card)); }
+.semantic-text { color: var(--tone, var(--muted-foreground)); }
+.semantic-line { background: color-mix(in srgb, var(--tone, var(--action-active)) 13%, var(--background)); border-left-color: var(--tone, var(--action-active)); }
+.tree-canvas {
+  background-color: var(--canvas);
+  background-image: radial-gradient(circle, var(--canvas-dot) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+.action-insert { background: var(--action-insert); color: #241910; }
+.action-insert:hover { background: #ffd0b7; color: #241910; }
+.action-search { color: var(--action-search); }
+.action-search:hover { color: var(--action-search); }
+.tree-legend-dot { background: var(--tone, var(--node-border)); }
+[data-tone="neutral"] .tree-legend-dot { background: var(--node-fill); border-color: var(--node-border); }
+
+@theme inline {
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --color-node-text: var(--node-text);
+  --color-tree-edge: var(--tree-edge);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "tnum";
+  }
+}
+
+/* Transições dos nós da Árvore B */
+@keyframes nodeInsert {
+  0% {
+    opacity: 0;
+    transform: scale(0.3) rotate(-180deg);
+  }
+  50% {
+    opacity: 0.8;
+    transform: scale(1.2) rotate(-90deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes nodeDelete {
+  0% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+  50% {
+    opacity: 0.5;
+    transform: scale(1.3) rotate(180deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.1) rotate(360deg);
+  }
+}
+
+@keyframes nodeMove {
+  0% {
+    transform: translate(var(--start-x, 0), var(--start-y, 0)) scale(1);
+  }
+  25% {
+    transform: translate(
+        calc(var(--start-x, 0) * 0.75 + var(--end-x, 0) * 0.25),
+        calc(var(--start-y, 0) * 0.75 + var(--end-y, 0) * 0.25)
+      )
+      scale(1.1);
+  }
+  75% {
+    transform: translate(
+        calc(var(--start-x, 0) * 0.25 + var(--end-x, 0) * 0.75),
+        calc(var(--start-y, 0) * 0.25 + var(--end-y, 0) * 0.75)
+      )
+      scale(1.1);
+  }
+  100% {
+    transform: translate(var(--end-x, 0), var(--end-y, 0)) scale(1);
+  }
+}
+
+@keyframes dash {
+  0% {
+    stroke-dashoffset: 10;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes fadeInUp {
+  0% {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-node-insert {
+  animation: nodeInsert 0.8s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+}
+
+.animate-node-delete {
+  animation: nodeDelete 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+.animate-node-move {
+  animation: nodeMove 1s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+.animate-fade-in-up {
+  animation: fadeInUp 0.5s ease-out;
+}
+
+/* Professional button styles */
+.btn-professional {
+  @apply transition-all duration-200 ease-in-out;
+  @apply hover:shadow-md hover:scale-[1.02];
+  @apply active:scale-[0.98];
+  @apply focus:ring-2 focus:ring-primary/20;
+}
+
+.btn-primary-professional {
+  @apply bg-primary text-primary-foreground;
+  @apply hover:bg-primary/90 hover:shadow-lg;
+  @apply border border-primary/20;
+}
+
+.btn-secondary-professional {
+  @apply bg-secondary text-secondary-foreground;
+  @apply hover:bg-secondary/90 hover:shadow-lg;
+  @apply border border-secondary/20;
+}
+
+.btn-outline-professional {
+  @apply bg-background text-foreground border-border;
+  @apply hover:bg-muted hover:border-primary/30;
+  @apply hover:text-primary;
+}
+
+.btn-destructive-professional {
+  @apply bg-destructive text-destructive-foreground;
+  @apply hover:bg-destructive/90 hover:shadow-lg;
+  @apply border border-destructive/20;
+}
+
+/* Professional icon styles */
+.icon-professional {
+  @apply transition-colors duration-200;
+  @apply text-muted-foreground;
+  @apply hover:text-primary;
+}
+
+/* Professional card hover effects */
+.card-professional {
+  @apply transition-all duration-200 ease-in-out;
+  @apply hover:shadow-lg hover:border-primary/20;
+  @apply hover:scale-[1.01];
+}

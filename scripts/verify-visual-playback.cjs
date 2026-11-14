@@ -1,0 +1,75 @@
+const assert = require('node:assert/strict')
+const { BTree } = require('../.verify-core/b-tree.js')
+const { getVisualSteps, getVisualIndex, DEFAULT_VISUAL_SPEED } = require('../.verify-core/visual-playback.js')
+const { makeTreeScene, interpolateTreeScene } = require('../.verify-core/tree-animation.js')
+const tree = new BTree(2)
+for (const key of [10,20,5,6]) tree.insert(key)
+const history = tree.getSteps()
+const original = JSON.stringify(history)
+const visual = getVisualSteps(history)
+assert.deepEqual(visual.map(f=>f.step.type), ['initial','insert','insert','insert','root-change','split','insert'])
+assert.deepEqual(visual.map(f=>f.step.operation).filter(Boolean), history.map(f=>f.operation).filter(Boolean))
+assert.equal(JSON.stringify(history), original)
+assert.equal(visual.at(-1).sourceIndex, history.length-1)
+assert.deepEqual(visual.at(-1).step.tree, tree.getRoot())
+assert.ok(visual.every(f=>f.step.line === undefined && f.step.variables === undefined))
+const splitIndex = visual.findIndex(f=>f.step.type==='split')
+const before = makeTreeScene(visual[splitIndex-1].step.tree)
+const after = makeTreeScene(visual[splitIndex].step.tree)
+const middle = interpolateTreeScene(before,after,.5)
+const y = s=>s.keys.find(k=>k.value===10).y
+assert.ok(y(after)<y(middle) && y(middle)<y(before), 'mediana sobe entre quadros visuais')
+console.log(`Exemplo 10,20,5,6: ${history.length-1} passos detalhados → ${visual.length-1} transições visuais; ${DEFAULT_VISUAL_SPEED} ms por transição.`)
+let frames=0
+const types=new Set()
+for(const degree of [2,3,4,6]) {
+  const t=new BTree(degree)
+  const keys=Array.from({length:70},(_,i)=>((i*37)%71)-35)
+  keys.forEach(k=>t.insert(k))
+  t.traceSearch(keys[5]); t.traceSearch(9999)
+  keys.slice(0,65).forEach(k=>t.delete(k))
+  t.delete(9999)
+  const source=t.getSteps(), projection=getVisualSteps(source)
+  assert.equal(projection.at(-1).sourceIndex,source.length-1)
+  assert.deepEqual(projection.at(-1).step.tree,t.getRoot())
+  assert.deepEqual(projection.map(f=>f.step.operation).filter(Boolean),source.map(f=>f.operation).filter(Boolean))
+  for(let i=0;i<projection.length;i++) {
+    const {sourceIndex,step}=projection[i]
+    assert.equal(getVisualIndex(projection,sourceIndex),i)
+    assert.deepEqual(step.tree,source[sourceIndex].tree)
+    assert.ok(step.line===undefined && step.variables===undefined)
+    if(step.type==='visit') assert.equal(source[sourceIndex].line,8)
+    if(i>0) {
+      assert.ok(sourceIndex>projection[i-1].sourceIndex)
+      const old=makeTreeScene(projection[i-1].step.tree), next=makeTreeScene(step.tree)
+      const mid=interpolateTreeScene(old,next,.5)
+      assert.ok(mid.keys.every(k=>Number.isFinite(k.x)&&Number.isFinite(k.y)))
+      frames++
+    }
+    types.add(step.type)
+  }
+  for(let i=0;i<source.length;i++) {
+    const index=getVisualIndex(projection,i)
+    assert.ok(projection[index].sourceIndex<=i)
+    if(index+1<projection.length) assert.ok(projection[index+1].sourceIndex>i)
+  }
+}
+for(const type of ['insert','split','delete','merge','borrow-left','borrow-right','replace','root-change','found','not-found','complete','visit']) assert.ok(types.has(type),type)
+console.log(`OK: ${frames} transições visuais; histórico íntegro, busca, remoção, navegação e promoção da mediana.`)
+// The successor is removed first in the detailed trace, but moves directly
+// from its original node to the parent in the visual projection.
+const replacement = new BTree(2)
+;[10,20,5,6,30].forEach(k=>replacement.insert(k))
+replacement.delete(10)
+const raw = replacement.getSteps(), visible = getVisualSteps(raw)
+const replaceAt = visible.findIndex(f=>f.step.type==='replace')
+assert.ok(replaceAt>0)
+const oldScene = makeTreeScene(visible[replaceAt-1].step.tree)
+const newScene = makeTreeScene(visible[replaceAt].step.tree)
+const beforeKey=oldScene.keys.find(k=>k.value===20), afterKey=newScene.keys.find(k=>k.value===20)
+assert.ok(beforeKey && afterKey && beforeKey.nodeId!==afterKey.nodeId)
+const travel=interpolateTreeScene(oldScene,newScene,.5).keys.find(k=>k.value===20)
+assert.ok(travel.flying && travel.y<beforeKey.y && travel.y>afterKey.y)
+assert.ok(raw.some(step=>step.type==='delete'&&step.value===20),'detalhamento da remoção do sucessor preservado')
+assert.ok(visible.every(f=>!(f.step.type==='delete'&&f.step.value===20)))
+console.log('OK: sucessor se desloca do filho para o pai na tela principal, com remoção intermediária preservada na apresentação.')
