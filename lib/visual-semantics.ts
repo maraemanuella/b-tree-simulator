@@ -2,16 +2,13 @@ import type { BTreeStep } from "./b-tree"
 
 export type VisualTone = "neutral" | "active" | "insert" | "search" | "restructure" | "delete" | "success"
 
+/** A legenda dos nós usa somente duas cores: normal e temporariamente destacado. */
 export const VISUAL_LEGEND: ReadonlyArray<{tone: VisualTone; label: string; description: string}> = [
-  {tone:"neutral", label:"Nó comum", description:"Sem destaque na etapa atual"},
-  {tone:"active", label:"Nó ativo", description:"Nó visitado ou afetado"},
-  {tone:"insert", label:"Inserção", description:"Nova chave"},
-  {tone:"search", label:"Comparação", description:"Chave comparada"},
-  {tone:"restructure", label:"Reorganização", description:"Divisão, promoção, fusão ou empréstimo"},
-  {tone:"delete", label:"Remoção", description:"Chave sendo removida"},
-  {tone:"success", label:"Concluído", description:"Busca encontrada ou operação concluída"},
+  {tone:"neutral", label:"Nó", description:"Cor padrão da estrutura da Árvore B"},
+  {tone:"active", label:"Nó em destaque", description:"Nó visitado ou movimentado durante a etapa atual"},
 ]
 
+/** Tons semânticos continuam disponíveis para o histórico e os indicadores de operação. */
 export function stepTone(type?: string): VisualTone {
   switch(type) {
     case "visit": return "active"
@@ -22,6 +19,7 @@ export function stepTone(type?: string): VisualTone {
     default: return "neutral"
   }
 }
+
 export function statusTone(step?: BTreeStep | null): VisualTone {
   if (!step) return "neutral"
   if (step.type === "visit") {
@@ -32,6 +30,16 @@ export function statusTone(step?: BTreeStep | null): VisualTone {
   }
   return stepTone(step.type)
 }
-export function toneColor(tone: VisualTone): string {
-  return tone === "neutral" ? "var(--node-border)" : `var(--action-${tone})`
+
+
+/** Decide quais nós recebem a única cor de destaque temporário. */
+export function getHighlightedNodeIds(
+  affectedNodes: readonly string[],
+  stepType?: string,
+  isFinalStep = false,
+): Set<string> {
+  const terminalTypes = ["initial", "complete", "not-found"]
+  const finishedMutation = isFinalStep && ["insert", "delete", "complete", "root-change"].includes(stepType ?? "")
+  if (finishedMutation || !stepType || terminalTypes.includes(stepType)) return new Set()
+  return new Set(affectedNodes)
 }

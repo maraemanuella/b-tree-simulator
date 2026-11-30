@@ -4,58 +4,67 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  /* Identidade do simulador de Árvore B: grafite, azul e cores semânticas. */
-  color-scheme: dark;
-  --background: #10151c;
-  --foreground: #edf2f7;
-  --card: #19212b;
-  --card-foreground: #edf2f7;
-  --popover: #202a36;
-  --popover-foreground: #edf2f7;
-  --primary: #7cb7ff;
-  --primary-foreground: #101a29;
-  --secondary: #29384b;
-  --secondary-foreground: #e8f0fa;
-  --muted: #202a36;
-  --muted-foreground: #abb9ca;
-  --accent: #2b3c50;
-  --accent-foreground: #edf2f7;
-  --destructive: #a52b46;
+  /* Identidade clara do simulador de Árvore B. */
+  color-scheme: light;
+  --background: #ffffff;
+  --foreground: #1e293b;
+  --card: #ffffff;
+  --card-foreground: #1e293b;
+  --popover: #ffffff;
+  --popover-foreground: #1e293b;
+  --primary: #2563eb;
+  --primary-foreground: #ffffff;
+  --secondary: #f1f5f9;
+  --secondary-foreground: #334155;
+  --muted: #f1f5f9;
+  --muted-foreground: #64748b;
+  --accent: #eff6ff;
+  --accent-foreground: #1d4ed8;
+  --destructive: #dc2626;
   --destructive-foreground: #ffffff;
-  --border: #455469;
-  --input: #526379;
-  --ring: #7cb7ff;
-  --chart-1: #7cb7ff;
-  --chart-2: #6ee7b7;
-  --chart-3: #fbd36c;
-  --chart-4: #c4b5fd;
-  --chart-5: #fdba9a;
+  --border: #dbe2ea;
+  --input: #cbd5e1;
+  --ring: #2563eb;
+  --chart-1: #2563eb;
+  --chart-2: #0f766e;
+  --chart-3: #a16207;
+  --chart-4: #6d28d9;
+  --chart-5: #c2410c;
   --radius: 0.65rem;
-  --sidebar: #19212b;
-  --sidebar-foreground: #edf2f7;
-  --sidebar-primary: #7cb7ff;
-  --sidebar-primary-foreground: #101a29;
-  --sidebar-accent: #2b3c50;
-  --sidebar-accent-foreground: #edf2f7;
-  --sidebar-border: #455469;
-  --sidebar-ring: #7cb7ff;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #1e293b;
+  --sidebar-primary: #2563eb;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #eff6ff;
+  --sidebar-accent-foreground: #1d4ed8;
+  --sidebar-border: #dbe2ea;
+  --sidebar-ring: #2563eb;
 
-  --canvas: #141b23;
-  --canvas-dot: #344354;
-  --node-fill: #283444;
-  --node-border: #8192a8;
-  --node-divider: #65788f;
-  --node-text: #f1f5f9;
-  --tree-edge: #8495ab;
-  --action-active: #7cb7ff;
-  --action-insert: #fdba9a;
-  --action-search: #fbd36c;
-  --action-restructure: #c4b5fd;
-  --action-delete: #fb8fa5;
-  --action-success: #6ee7b7;
+  /* Canvas e nós: somente dois estados cromáticos para a árvore. */
+  --canvas: #ffffff;
+  --canvas-dot: #e8edf3;
+  --node-fill: #f1f5f9;
+  --node-border: #64748b;
+  --node-divider: #cbd5e1;
+  --node-text: #1e293b;
+  --node-active-fill: #dbeafe;
+  --node-active-border: #2563eb;
+  --node-active-text: #1d4ed8;
+  --tree-edge: #8293a8;
+
+  /* Cores semânticas permanecem nos controles e no histórico, não nos nós. */
+  --action-active: #2563eb;
+  --action-insert: #9a3412;
+  --action-search: #a16207;
+  --action-restructure: #6d28d9;
+  --action-delete: #b91c1c;
+  --action-success: #15803d;
+  --insert-button-bg: #ffedd5;
+  --insert-button-hover: #fed7aa;
+  --insert-button-text: #9a3412;
 }
 
-/* Cada cor descreve uma ação, nunca uma propriedade da Árvore B. */
+/* Tons semânticos são usados em mensagens, badges e histórico. */
 [data-tone="active"] { --tone: var(--action-active); }
 [data-tone="insert"] { --tone: var(--action-insert); }
 [data-tone="search"] { --tone: var(--action-search); }
@@ -65,24 +74,28 @@
 [data-tone="neutral"] { --tone: var(--muted-foreground); }
 .semantic-chip {
   color: var(--tone, var(--muted-foreground));
-  background: color-mix(in srgb, var(--tone, var(--muted-foreground)) 12%, var(--card));
-  border-color: color-mix(in srgb, var(--tone, var(--muted-foreground)) 60%, var(--card));
+  background: color-mix(in srgb, var(--tone, var(--muted-foreground)) 9%, var(--card));
+  border-color: color-mix(in srgb, var(--tone, var(--muted-foreground)) 45%, var(--card));
 }
 .semantic-chip:hover { color: var(--tone, var(--muted-foreground)); }
-.semantic-panel { border-color: color-mix(in srgb, var(--tone, var(--muted-foreground)) 65%, var(--card)); }
+.semantic-panel { border-color: color-mix(in srgb, var(--tone, var(--muted-foreground)) 55%, var(--card)); }
 .semantic-text { color: var(--tone, var(--muted-foreground)); }
-.semantic-line { background: color-mix(in srgb, var(--tone, var(--action-active)) 13%, var(--background)); border-left-color: var(--tone, var(--action-active)); }
+.semantic-line { background: color-mix(in srgb, var(--tone, var(--action-active)) 10%, var(--background)); border-left-color: var(--tone, var(--action-active)); }
 .tree-canvas {
   background-color: var(--canvas);
   background-image: radial-gradient(circle, var(--canvas-dot) 1px, transparent 1px);
   background-size: 24px 24px;
 }
-.action-insert { background: var(--action-insert); color: #241910; }
-.action-insert:hover { background: #ffd0b7; color: #241910; }
+.action-insert { background: var(--insert-button-bg); color: var(--insert-button-text); border: 1px solid #fdba74; }
+.action-insert:hover { background: var(--insert-button-hover); color: var(--insert-button-text); }
 .action-search { color: var(--action-search); }
-.action-search:hover { color: var(--action-search); }
-.tree-legend-dot { background: var(--tone, var(--node-border)); }
-[data-tone="neutral"] .tree-legend-dot { background: var(--node-fill); border-color: var(--node-border); }
+.action-search:hover { color: #854d0e; background: #fef3c7; }
+.tree-legend-dot { background: var(--node-fill); border-color: var(--node-border); }
+[data-tone="active"] .tree-legend-dot { background: var(--node-active-fill); border-color: var(--node-active-border); }
+.pseudocode-line-active { background: #ecfdf5; border-left-color: #059669 !important; color: #064e3b; }
+.pseudocode-line-executed { background: #eff6ff; border-left-color: #60a5fa !important; color: #334155; }
+.pseudocode-legend-active { background: #10b981; }
+.pseudocode-legend-executed { background: #60a5fa; }
 
 @theme inline {
   --font-sans: var(--font-geist-sans);

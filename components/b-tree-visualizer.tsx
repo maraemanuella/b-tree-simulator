@@ -195,7 +195,7 @@ export function BTreeVisualizer({ className = "" }: { className?: string }) {
     </header>
     <div className="container mx-auto px-4 py-6 lg:px-8 xl:px-12">
       {showPresentation ? <PresentationMode
-        playbackSpeed={presentationSpeed} setPlaybackSpeed={setPresentationSpeed}
+        playbackSpeed={presentationSpeed} setPlaybackSpeed={setPresentationSpeed} minDegree={minDegree}
         onExit={() => setShowPresentation(false)} tree={currentTree} currentStep={currentStep}
         totalSteps={totalSteps} steps={steps} canGoNext={canGoNext} canGoPrevious={canGoPrevious}
         nextStep={nextStep} previousStep={previousStep} goToStep={goToStep} reset={() => reset()}
@@ -229,6 +229,7 @@ export function BTreeVisualizer({ className = "" }: { className?: string }) {
             currentStep={visualIndex} totalSteps={visualSteps.length} canGoNext={visualCanGoNext} canGoPrevious={visualCanGoPrevious}
             onNextStep={() => jump(visualIndex+1)} onPreviousStep={() => jump(visualIndex-1)} onGoToStep={jump} onReset={() => resetView()}
             currentStepData={visualStep} isPlaying={isPlaying} playbackSpeed={playbackSpeed} detailed={false}
+            isFinalStep={visualIndex === visualSteps.length - 1}
             animationDuration={Math.min(850, playbackSpeed * .78)}
             onTogglePlayback={() => setIsPlaying(value => !value)} onPlaybackSpeedChange={setPlaybackSpeed}/></Card>
         </div>

@@ -1,99 +1,105 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-import { BookOpen, Code2 } from "lucide-react"
+import { ChevronDown, ChevronUp } from "lucide-react"
 import type { BTreeStep } from "@/lib/b-tree"
-import { statusTone } from "@/lib/visual-semantics"
 import { B_TREE_PSEUDOCODE, type AlgorithmName } from "@/lib/b-tree-pseudocode"
+import type { StepInsight } from "@/lib/presentation-insights"
 
-/** Excerto da busca iterativa real em lib/b-tree.ts, equivalente ao CLRS. */
-const SEARCH_TYPESCRIPT = `search(key: number): BTreeSearchResult {
-    ensureInteger(key)
-    const visitedIds: string[] = []
-    let node = this.root
-    while (true) {
-      visitedIds.push(node.id)
-      const index = this.lowerBound(node.keys, key)
-      if (index < node.keys.length && node.keys[index] === key) {
-        return { found: true, nodeId: node.id, index, visitedIds }
-      }
-      if (node.leaf) return { found: false, nodeId: null, index: -1, visitedIds }
-      node = node.children[index]
-    }
-  }`
+interface PseudocodeDisplayProps {
+  algorithm: AlgorithmName
+  step?: BTreeStep | null
+  executedLines?: number[]
+  insight: StepInsight
+}
 
-export function PseudocodeDisplay({ algorithm, step }: { algorithm: AlgorithmName; step?: BTreeStep | null }) {
-  const [view, setView] = useState<"pseudo" | "typescript">("pseudo")
+const shortName = (value: string) => value.replace(/^B-TREE-/, "")
+
+/** Pseudocódigo inalterado dos slides, com dados exclusivamente do snapshot atual. */
+export function PseudocodeDisplay({ algorithm, step, executedLines = [], insight }: PseudocodeDisplayProps) {
   const activeRef = useRef<HTMLDivElement>(null)
+  const [showVariables, setShowVariables] = useState(false)
   const data = B_TREE_PSEUDOCODE[algorithm] ?? B_TREE_PSEUDOCODE["B-TREE-CREATE"]
-  // O algoritmo registra a linha real de cada evento: não deduzir pelo texto.
   const activeLine = step?.algorithm === algorithm ? step.line : undefined
-  useEffect(() => setView("pseudo"), [algorithm])
+  const executed = useMemo(
+    () => new Set(executedLines.filter(line => line !== activeLine)),
+    [executedLines, activeLine],
+  )
 
   useEffect(() => {
-    if (view === "pseudo") activeRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" })
-  }, [activeLine, algorithm, view])
+    activeRef.current?.scrollIntoView?.({ block: "nearest", behavior: "smooth" })
+  }, [activeLine, algorithm])
 
-  const tone = statusTone(step)
-  const vars = step?.algorithm === algorithm ? step.variables : undefined
-  const stepLabels: Record<string, string> = {
-    initial: "Início", visit: "Visita", found: "Encontrada", "not-found": "Não encontrada",
-    insert: "Inserção", split: "Divisão", delete: "Remoção", replace: "Substituição",
-    "borrow-left": "Empréstimo à esquerda", "borrow-right": "Empréstimo à direita",
-    merge: "Fusão", "root-change": "Nova raiz", complete: "Concluído",
-  }
-  return <Card className="p-4 h-full min-h-0 flex flex-col gap-3 overflow-hidden">
-    <div className="shrink-0 space-y-2">
-      <div className="flex items-start gap-2 justify-between">
-        <div>
-          <h3 className="text-sm font-semibold font-mono break-words">{data.title}</h3>
-          <p className="text-xs leading-relaxed text-muted-foreground mt-1">{data.purpose}</p>
-        </div>
-        <BookOpen className="w-4 h-4 text-primary shrink-0"/>
-      </div>
+  const calls = insight.calls
+  const visibleCalls = calls.slice(-4)
+  const hiddenCalls = calls.length - visibleCalls.length
+
+  return <Card className="h-full min-h-0 p-3 md:p-4 flex flex-col gap-2 overflow-hidden" data-testid="presentation-pseudocode">
+    <header className="shrink-0 border-b border-border pb-2 space-y-2">
       <div className="flex items-center justify-between gap-2">
-        <div className="flex gap-1">
-          <Button size="sm" variant={view === "pseudo" ? "default" : "outline"}
-            className="h-7 px-2 text-xs" onClick={() => setView("pseudo")}>Pseudocódigo</Button>
-          {algorithm === "B-TREE-SEARCH" && <Button size="sm" variant={view === "typescript" ? "default" : "outline"}
-            className="h-7 px-2 text-xs" onClick={() => setView("typescript")}><Code2 className="w-3 h-3 mr-1"/>TypeScript</Button>}
-        </div>
-        {activeLine !== undefined && <Badge variant="outline" data-tone={tone} className="semantic-chip text-xs shrink-0">Linha {activeLine}</Badge>}
+        <h3 className="font-mono text-sm font-semibold tracking-tight text-foreground truncate" title={data.title}>{data.title}</h3>
+        {activeLine !== undefined && <span className="text-[11px] text-muted-foreground whitespace-nowrap">Linha {activeLine}</span>}
+      </div>
+      {calls.length > 1 && <nav aria-label="Caminho das chamadas do algoritmo" className="flex flex-wrap items-center gap-1 text-[10px] leading-tight">
+        {hiddenCalls > 0 && <span className="text-muted-foreground" title={`${hiddenCalls} chamada(s) anterior(es)`}>…</span>}
+        {visibleCalls.map((call, index) => <span className="inline-flex items-center gap-1" key={`${index}-${call}`}>
+          {index > 0 && <span className="text-slate-400" aria-hidden="true">›</span>}
+          <span className={`rounded border px-1.5 py-0.5 font-mono ${index === visibleCalls.length-1 ? "border-sky-300 bg-sky-50 text-sky-800 font-semibold" : "border-slate-200 bg-slate-50 text-slate-600"}`}
+            title={call}>{shortName(call)}</span>
+        </span>)}
+        {calls.length > 1 && <span className="sr-only">Profundidade de chamadas: {calls.length}</span>}
+      </nav>}
+    </header>
+
+    <div className="min-h-0 flex-1 overflow-auto rounded-md border border-border bg-white px-2 py-2" data-testid="pseudocode-lines">
+      <div className="min-w-max">
+        {data.lines.map(line => {
+          const active = line.number === activeLine
+          const wasExecuted = executed.has(line.number)
+          return <div
+            ref={active ? activeRef : null} key={line.number} data-line={line.number}
+            aria-current={active ? "step" : undefined}
+            className={`grid grid-cols-[2rem_1fr] gap-2 rounded-sm border-l-[3px] py-1 pr-3 transition-[background-color,border-color,color] duration-300 ease-out ${
+              active ? "pseudocode-line-active font-semibold" :
+              wasExecuted ? "pseudocode-line-executed" :
+              "border-transparent text-slate-800"
+            }`}
+          >
+            <span className="select-none text-right font-mono text-[11px] tabular-nums text-slate-400">{line.number}</span>
+            <pre className="font-mono text-xs leading-5 whitespace-pre text-inherit">{line.code}</pre>
+          </div>
+        })}
       </div>
     </div>
 
-    <div className="min-h-0 flex-1 overflow-y-auto border rounded-md bg-background">
-      {view === "typescript" && algorithm === "B-TREE-SEARCH" ?
-        <pre className="text-xs leading-5 font-mono p-3 whitespace-pre overflow-x-auto">{SEARCH_TYPESCRIPT}</pre> :
-        <div className="min-w-max p-2">
-          {data.lines.map(line => <div ref={line.number === activeLine ? activeRef : null} key={line.number} data-tone={tone}
-            className={`grid grid-cols-[2rem_1fr] gap-2 rounded-sm border-l-[3px] py-1.5 pr-3 transition-colors ${line.number === activeLine ? "semantic-line text-foreground font-semibold" : "border-transparent"}`}>
-            <span className="font-mono text-[11px] text-right text-muted-foreground tabular-nums">{line.number}</span>
-            <pre className="font-mono text-xs whitespace-pre leading-5">{line.code}</pre>
-          </div>)}
-        </div>}
-    </div>
-
-    <section className="shrink-0 border-t pt-3 space-y-2" aria-label="Status detalhado do passo atual">
-      <div className="flex items-center justify-between gap-2">
-        <h4 className="font-semibold text-sm">Status da execução</h4>
-        {step && <Badge variant="outline" data-tone={tone} className="semantic-chip text-[10px]">{stepLabels[step.type] ?? step.type}</Badge>}
-      </div>
-      <p className="text-xs leading-relaxed text-foreground max-h-24 overflow-y-auto">
-        {step?.description ?? "Selecione uma operação para acompanhar a execução linha a linha."}
-      </p>
-      {vars && <div className="rounded-md bg-muted/50 p-2 space-y-1 text-xs font-mono">
-        <p><strong>k</strong> = {vars.key} <span className="text-muted-foreground mx-2">·</span> <strong>i</strong> = {vars.index} (base 1)</p>
-        <p><strong>x.n</strong> = {vars.nodeKeys.length}</p>
-        <p className="break-words"><strong>x.key</strong> = [{vars.nodeKeys.join(", ")}]</p>
-        <p><strong>x.leaf</strong> = {vars.leaf ? "TRUE" : "FALSE"}</p>
+    <div className="shrink-0 space-y-2" aria-live="polite" aria-atomic="true">
+      {insight.decision && <div className="rounded-md border border-slate-200 bg-slate-50 p-2 text-xs" data-testid="decision-result">
+        <div className="flex items-center justify-between gap-2">
+          <span className="font-mono text-[11px] text-slate-700 break-all">{insight.decision.expression}</span>
+          <span className={`shrink-0 rounded px-2 py-0.5 font-semibold ${insight.decision.result ? "bg-emerald-100 text-emerald-900" : "bg-amber-100 text-amber-900"}`}>
+            {insight.decision.result ? "Verdadeiro" : "Falso"}
+          </span>
+        </div>
+        <p className="mt-1 text-[11px] text-slate-600">{insight.decision.explanation}</p>
       </div>}
-      <p className="text-[11px] leading-snug text-muted-foreground">
-        {data.note ?? "Pseudocódigo conforme os slides da disciplina (Cormen, 2009)."}
-      </p>
-    </section>
+      <div className="flex items-center justify-between gap-2 border-t border-border pt-2">
+        <div className="flex items-center gap-3 text-[10px] text-muted-foreground" aria-label="Legenda do pseudocódigo">
+          <span className="inline-flex items-center gap-1"><span className="pseudocode-legend-active h-2 w-2 rounded-full"/>Ativa</span>
+          <span className="inline-flex items-center gap-1"><span className="pseudocode-legend-executed h-2 w-2 rounded-full"/>Executada</span>
+        </div>
+        <Button size="sm" variant="ghost" className="h-7 px-2 text-[11px]" disabled={!insight.values.length}
+          aria-expanded={showVariables} aria-controls="presentation-variables"
+          onClick={() => setShowVariables(open => !open)}>
+          Variáveis {showVariables ? <ChevronUp className="ml-1 h-3 w-3"/> : <ChevronDown className="ml-1 h-3 w-3"/>}
+        </Button>
+      </div>
+      {showVariables && <div id="presentation-variables" className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto" data-testid="live-variables">
+        {insight.values.map(item => <span key={item.label} className="rounded border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-mono text-slate-700">
+          <strong>{item.label}</strong> = {item.value}
+        </span>)}
+      </div>}
+    </div>
   </Card>
 }

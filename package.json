@@ -1,6 +1,6 @@
 {
   "name": "simulador-arvore-b-cormen",
-  "version": "4.2.0",
+  "version": "5.0.0",
   "homepage": "",
   "private": true,
   "scripts": {
@@ -12,8 +12,8 @@
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
     "test:b-tree": "jest lib/__tests__/b-tree.test.ts --runInBand",
-    "verify:core": "tsc --target es2022 --module commonjs --skipLibCheck --typeRoots ./scripts/empty-types --outDir .verify-core lib/b-tree.ts lib/tree-layout.ts lib/b-tree-pseudocode.ts lib/tree-animation.ts lib/visual-semantics.ts lib/visual-playback.ts && node scripts/verify-b-tree.cjs && node scripts/verify-visual-and-pseudocode.cjs && node scripts/verify-animation.cjs && node scripts/verify-theme.cjs && node scripts/verify-visual-playback.cjs",
-    "verify:sources": "node scripts/check-sources.cjs && node scripts/verify-controls.cjs"
+    "verify:core": "tsc --target es2022 --module commonjs --skipLibCheck --typeRoots ./scripts/empty-types --outDir .verify-core lib/b-tree.ts lib/tree-layout.ts lib/b-tree-pseudocode.ts lib/tree-animation.ts lib/visual-semantics.ts lib/visual-playback.ts lib/presentation-insights.ts && node scripts/verify-b-tree.cjs && node scripts/verify-visual-and-pseudocode.cjs && node scripts/verify-animation.cjs && node scripts/verify-theme.cjs && node scripts/verify-visual-playback.cjs && node scripts/verify-presentation-insights.cjs",
+    "verify:sources": "node scripts/check-sources.cjs && node scripts/verify-controls.cjs && node scripts/verify-presentation-pan.cjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",

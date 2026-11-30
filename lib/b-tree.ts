@@ -45,6 +45,8 @@ export interface BTreeStep {
   value?: number
   /** Operação concluída que este snapshot representa (sem analisar descrições). */
   operation?: BTreeOperation
+  /** Caminho real de chamadas para o modo apresentação (repetições = recursão). */
+  callPath?: BTreeStep["algorithm"][]
 }
 
 export interface BTreeSearchResult {
@@ -73,6 +75,15 @@ export class BTree {
   private root: BTreeNode
   private steps: BTreeStep[] = []
   private nodeId = 0
+  private callStack: BTreeStep["algorithm"][] = []
+  private searchDepth = 1
+
+  /** Apenas instrumentação didática: não altera o comportamento do algoritmo. */
+  private withCall<T>(algorithm: BTreeStep["algorithm"], run: () => T): T {
+    this.callStack.push(algorithm)
+    try { return run() }
+    finally { this.callStack.pop() }
+  }
 
   constructor(minDegree = 2) {
     ensureInteger(minDegree, "Grau mínimo")
@@ -108,6 +119,9 @@ export class BTree {
       id: `b-step-${this.steps.length}`,
       type, description, tree: this.clone(this.root),
       affectedNodes: [...affectedNodes], algorithm, value, ...metadata,
+      callPath: algorithm === "B-TREE-SEARCH"
+        ? Array(this.searchDepth).fill("B-TREE-SEARCH")
+        : this.callStack.length ? [...this.callStack] : [algorithm],
     })
   }
 
@@ -147,6 +161,7 @@ export class BTree {
     let node = this.root
     while (true) {
       visitedIds.push(node.id)
+      this.searchDepth = visitedIds.length
       let index = 0
       const variables = () => ({ key, index: index + 1, nodeKeys: [...node.keys], leaf: node.leaf })
       this.record("visit", `Início da busca no nó [${node.keys.join(", ")}]: k = ${key} e i ← 1.`,
@@ -199,6 +214,7 @@ export class BTree {
 
   /** B-TREE-INSERT(T, k): descida top-down sempre em nó não cheio. */
   insert(key: number): boolean {
+    return this.withCall("B-TREE-INSERT", () => {
     ensureInteger(key)
     if (this.search(key).found) return false // Sem duplicatas, não altera histórico.
 
@@ -221,10 +237,13 @@ export class BTree {
     this.insertNonFull(this.root, key)
     this.steps[this.steps.length - 1].operation = { type: "insert", value: key }
     return true
+  
+    })
   }
 
   /** B-TREE-SPLIT-CHILD(x, i): o pai x não está cheio; seu filho i está. */
   private splitChild(parent: BTreeNode, index: number): void {
+    return this.withCall("B-TREE-SPLIT-CHILD", () => {
     const t = this.minDegree
     const full = parent.children[index]
     if (full.keys.length !== 2 * t - 1) throw new Error("Divisão exige filho cheio.")
@@ -244,10 +263,13 @@ export class BTree {
     this.record("split",
       `Divisão: chave mediana ${median} promovida ao pai; formados dois nós com ${t - 1} chave(s).`,
       [parent.id, full.id, right.id], "B-TREE-SPLIT-CHILD", median, {line:17})
+  
+    })
   }
 
   /** B-TREE-INSERT-NONFULL(x, k): x possui menos que 2t-1 chaves. */
   private insertNonFull(node: BTreeNode, key: number): void {
+    return this.withCall("B-TREE-INSERT-NONFULL", () => {
     // i em base 1 é a posição da chave examinada; a descida segue o slide 56.
     let i = node.keys.length
     const vars = () => ({ key, index: i, nodeKeys: [...node.keys], leaf: node.leaf })
@@ -279,10 +301,13 @@ export class BTree {
     }
     log(17, `Chamar B-TREE-INSERT-NONFULL(x.cᵢ, k) no filho ${i}.`, [node.children[i-1].id])
     this.insertNonFull(node.children[i-1], key)
+  
+    })
   }
 
   /** B-TREE-DELETE: casos CLRS (folha, antecessor/sucessor, fusão, empréstimo). */
   delete(key: number): boolean {
+    return this.withCall("B-TREE-DELETE", () => {
     ensureInteger(key)
     const removed = this.deleteFromNode(this.root, key)
     if (!this.root.leaf && this.root.keys.length === 0) {
@@ -294,9 +319,12 @@ export class BTree {
     // Registrar inclusive tentativas sem sucesso: a descida pode ter alterado a estrutura.
     this.steps[this.steps.length - 1].operation = { type: "delete", value: key }
     return removed
+  
+    })
   }
 
   private deleteFromNode(node: BTreeNode, key: number): boolean {
+    return this.withCall("B-TREE-DELETE", () => {
     const t = this.minDegree
     let index = 0
     const log = (line: number, description: string, affected = [node.id]) =>
@@ -369,6 +397,8 @@ export class BTree {
     }
     log(33, `Prosseguir remoção de ${key} no filho ${index+1}, com pelo menos t chaves.`, [child.id])
     return this.deleteFromNode(child, key)
+  
+    })
   }
 
   private minKey(node: BTreeNode): number {
