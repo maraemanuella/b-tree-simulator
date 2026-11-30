@@ -40,12 +40,12 @@ export function describePresentationStep(step: BTreeStep | null | undefined, deg
 
   if (a === 'B-TREE-SEARCH' && v) {
     if (line === 2) {
-      const match = index <= keys!.length && candidate !== undefined && key! > candidate
+      const match = index !== undefined && key !== undefined && index <= keys!.length && candidate !== undefined && key > candidate
       decide('i ≤ x.n e k > x.keyᵢ', match,
         `${index} ≤ ${keys!.length}${candidate === undefined ? ' (não há chave nessa posição)' : ` e ${key} > ${candidate}`}`)
       focusKey = candidate
     } else if (line === 4) {
-      const match = index <= keys!.length && candidate === key
+      const match = index !== undefined && key !== undefined && index <= keys!.length && candidate === key
       decide('i ≤ x.n e k == x.keyᵢ', match, candidate === undefined ? 'Índice além da última chave' : `${key} ${match ? '=' : '≠'} ${candidate}`)
       focusKey = candidate
     } else if (line === 5) {
