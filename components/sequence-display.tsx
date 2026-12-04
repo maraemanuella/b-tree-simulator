@@ -11,9 +11,10 @@ interface Props {
   currentStep: number
   className?: string
   onGoToStep?: (index: number) => void
+  minDegree?: number
 }
 
-export function SequenceDisplay({steps, currentStep, className, onGoToStep}: Props) {
+export function SequenceDisplay({steps, currentStep, className, onGoToStep, minDegree}: Props) {
   const sequence = steps.slice(0, currentStep + 1).flatMap((step,index) =>
     step.operation ? [{ ...step.operation, stepIndex: index }] : [])
   return <Card className={`p-4 ${className || ""}`}>
@@ -33,5 +34,9 @@ export function SequenceDisplay({steps, currentStep, className, onGoToStep}: Pro
         </React.Fragment>) : <span className="text-sm text-muted-foreground italic">Nenhum valor inserido</span>}
       </div>
     </div>
+    {minDegree !== undefined && <div data-testid="presentation-degree"
+      className="mt-2 border-t border-border/50 pt-2 text-xs text-muted-foreground">
+      Grau mínimo (t): <span className="font-medium tabular-nums text-foreground">{minDegree}</span>
+    </div>}
   </Card>
 }

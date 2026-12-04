@@ -180,14 +180,7 @@ export function PresentationMode({
       <div className="flex min-w-0 flex-col gap-2 xl:flex-1">
         <div className="min-w-0 max-h-[112px] overflow-y-auto">
           <SequenceDisplay steps={steps} currentStep={currentStep} onGoToStep={handleJump}
-            className="h-full min-h-[92px] p-3"/>
-        </div>
-        <div data-testid="presentation-degree"
-          className="flex shrink-0 items-center justify-between gap-3 rounded-lg border-2 border-primary/50 bg-primary/10 px-4 py-2.5 shadow-sm">
-          <span className="text-sm font-semibold text-foreground">Grau mínimo da árvore</span>
-          <span className="rounded-md bg-primary px-3 py-1 text-base font-bold tabular-nums text-primary-foreground">
-            t = {minDegree}
-          </span>
+            minDegree={minDegree} className="h-full min-h-[92px] p-3"/>
         </div>
       </div>
 

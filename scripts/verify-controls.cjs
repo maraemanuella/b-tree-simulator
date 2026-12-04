@@ -78,10 +78,27 @@ assert.match(presentation,/clearInterval\(interval\)/)
 assert.match(presentation,/<PlaybackSpeedControl/)
 assert.match(presentation,/ResizablePanelGroup direction="horizontal"/)
 assert.match(presentation,/ResizableHandle withHandle/)
-assert.match(presentation,/data-testid="presentation-degree"/)
-assert.match(presentation,/Grau mínimo da árvore/)
-assert.match(presentation,/t = \{minDegree\}/)
-assert.match(presentation,/SequenceDisplay[\s\S]*?presentation-degree/)
+assert.match(presentation,/SequenceDisplay[\s\S]*?minDegree=\{minDegree\}/)
+assert.doesNotMatch(presentation,/data-testid="presentation-degree"/)
+const sequenceDisplay=compile('components/sequence-display.tsx',{
+  '@/components/ui/card':{Card:'Card'},
+  '@/components/ui/badge':{Badge:'Badge'},
+  'lucide-react':{ListOrdered:'ListOrdered'},
+  react:{default:{Fragment:'Fragment'}},
+  'react/jsx-runtime':{jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props}),Fragment:'Fragment'},
+})
+const sequenceView=sequenceDisplay.SequenceDisplay({steps:[],currentStep:0,minDegree:2})
+const degreeRows=walk(sequenceView,e=>e.props?.['data-testid']==='presentation-degree')
+assert.equal(degreeRows.length,1)
+assert.match(degreeRows[0].props.className,/text-xs/)
+assert.match(degreeRows[0].props.className,/border-t/)
+assert.equal(sequenceView.type,'Card','O grau deve permanecer dentro do mesmo container da sequência')
+assert.doesNotMatch(degreeRows[0].props.className,/border-2|bg-primary|shadow/)
+const speedView=speedControl.PlaybackSpeedControl({value:1000,onChange(){}})
+const speedWrappers=walk(speedView,e=>e.type==='div'&&/min-w-\[110px\]/.test(e.props?.className??''))
+assert.equal(speedWrappers.length,1)
+assert.doesNotMatch(speedWrappers[0].props.className,/border|bg-muted|rounded/)
+
 assert.match(presentation,/ArrowRight/)
 assert.match(presentation,/ArrowLeft/)
 assert.match(presentation,/event\.key === "Escape"/)
