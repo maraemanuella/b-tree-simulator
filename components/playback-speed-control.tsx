@@ -17,7 +17,7 @@ export function PlaybackSpeedControl({ value, onChange, label = "Velocidade" }: 
 
   return <div className="flex min-w-0 items-center gap-2" role="group" aria-label="Velocidade de reprodução">
     <span className="shrink-0 text-xs text-muted-foreground">{label}</span>
-    <div className="min-w-[110px] flex-1">
+    <div className="min-w-[110px] flex-1 px-2.5 py-2">
       <Slider
         value={[selected.rate]}
         min={PLAYBACK_RATE_OPTIONS[0].rate}
