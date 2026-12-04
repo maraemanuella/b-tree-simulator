@@ -1,10 +1,12 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Slider } from "@/components/ui/slider"
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable"
+import { PlaybackSpeedControl } from "./playback-speed-control"
 import { TreeVisualization } from "./tree-visualization"
 import { PseudocodeDisplay } from "./pseudocode-display"
 import { SequenceDisplay } from "./sequence-display"
@@ -74,7 +76,7 @@ export function PresentationMode({
     return [...lines]
   }, [steps, currentStep, algorithm, stepData?.line])
 
-  // Mesmo ritmo do simulador Rubro-Negro: intervalo fixo entre os passos.
+  // Mesmo ritmo do simulador: intervalo fixo entre os passos.
   // A mudança de passo não reinicia o relógio da reprodução.
   useEffect(() => {
     if (!isPlaying) return
@@ -94,6 +96,7 @@ export function PresentationMode({
 
   useEffect(() => {
     const onFullscreenChange = () => setIsFullscreen(Boolean(document.fullscreenElement))
+    onFullscreenChange()
     document.addEventListener("fullscreenchange", onFullscreenChange)
     return () => document.removeEventListener("fullscreenchange", onFullscreenChange)
   }, [])
@@ -104,13 +107,41 @@ export function PresentationMode({
       else await document.documentElement.requestFullscreen()
     } catch { /* A apresentação permanece disponível mesmo sem fullscreen. */ }
   }
-  const handleExit = () => {
+
+  const handleExit = useCallback(() => {
     setIsPlaying(false)
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => {})
     onExit()
-  }
+  }, [onExit])
+
   const handleReset = () => { pendingFirstStep.current = null; setIsPlaying(false); reset() }
-  const handleJump = (step: number) => { setIsPlaying(false); goToStep(step) }
+  const handleJump = useCallback((step: number) => { setIsPlaying(false); goToStep(step) }, [goToStep])
+
+  // As setas percorrem os snapshots completos, um por vez. Em campos de texto,
+  // os cursores continuam funcionando normalmente.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault()
+        handleExit()
+        return
+      }
+      if (event.altKey || event.ctrlKey || event.metaKey) return
+      const target = event.target as HTMLElement | null
+      if (target?.closest("input, textarea, select, [contenteditable='true'], [role='slider']")) return
+
+      if (event.key === "ArrowRight" && canGoNext) {
+        event.preventDefault()
+        handleJump(currentStep + 1)
+      } else if (event.key === "ArrowLeft" && canGoPrevious) {
+        event.preventDefault()
+        handleJump(currentStep - 1)
+      }
+    }
+    window.addEventListener("keydown", onKeyDown)
+    return () => window.removeEventListener("keydown", onKeyDown)
+  }, [handleExit, handleJump, currentStep, canGoNext, canGoPrevious])
+
   const handleInsert = () => {
     const values = parsePresentationValues(inputValue)
     if (!values.length) { setInputError("Informe números inteiros válidos separados por vírgula ou espaço."); return }
@@ -143,12 +174,21 @@ export function PresentationMode({
   const progressMax = Math.max(1, totalSteps - 1)
   const algorithmLabel = `${stepData?.algorithm ?? "B-TREE-CREATE"}${stepData?.line ? ` · linha ${stepData.line}` : ""}`
 
-  return <div className="fixed inset-0 z-50 flex flex-col gap-3 overflow-hidden bg-background p-3 md:p-4">
+  return <div className="fixed inset-0 z-50 flex h-[100dvh] flex-col gap-3 overflow-hidden bg-background p-3 md:p-4">
     {/* Sequência e comandos ficam juntos no topo para liberar espaço ao canvas. */}
     <div className="shrink-0 flex min-h-0 flex-col gap-3 xl:flex-row">
-      <div className="min-w-0 max-h-[132px] overflow-y-auto xl:flex-1">
-        <SequenceDisplay steps={steps} currentStep={currentStep} onGoToStep={handleJump}
-          className="h-full min-h-[92px] p-3"/>
+      <div className="flex min-w-0 flex-col gap-2 xl:flex-1">
+        <div className="min-w-0 max-h-[112px] overflow-y-auto">
+          <SequenceDisplay steps={steps} currentStep={currentStep} onGoToStep={handleJump}
+            className="h-full min-h-[92px] p-3"/>
+        </div>
+        <div data-testid="presentation-degree"
+          className="flex shrink-0 items-center justify-between gap-3 rounded-lg border-2 border-primary/50 bg-primary/10 px-4 py-2.5 shadow-sm">
+          <span className="text-sm font-semibold text-foreground">Grau mínimo da árvore</span>
+          <span className="rounded-md bg-primary px-3 py-1 text-base font-bold tabular-nums text-primary-foreground">
+            t = {minDegree}
+          </span>
+        </div>
       </div>
 
       <Card className="min-w-0 shrink-0 gap-2 p-3 xl:w-[min(58vw,760px)]">
@@ -180,12 +220,7 @@ export function PresentationMode({
             <Button variant="outline" size="icon" className="h-8 w-8" title="Último passo" onClick={() => handleJump(totalSteps - 1)} disabled={!canGoNext}><SkipForward className="h-4 w-4"/></Button>
           </div>
 
-          <div className="flex min-w-[150px] flex-1 items-center gap-2 sm:max-w-[230px]">
-            <span className="shrink-0 text-[11px] text-muted-foreground">Velocidade</span>
-            <Slider value={[playbackSpeed]} onValueChange={([speed]) => setPlaybackSpeed(speed)} min={200} max={3000}
-              step={100} inverted thumbLabel="Intervalo da apresentação em milissegundos" className="min-w-[55px] flex-1"/>
-            <span className="w-12 shrink-0 text-right text-[11px] tabular-nums text-muted-foreground">{playbackSpeed}ms</span>
-          </div>
+          <PlaybackSpeedControl value={playbackSpeed} onChange={setPlaybackSpeed}/>
 
           <div className="flex items-center gap-1">
             <Button variant="outline" size="icon" className="h-8 w-8" title="Limpar árvore e histórico" onClick={handleReset}><RotateCcw className="h-4 w-4"/></Button>
@@ -201,17 +236,29 @@ export function PresentationMode({
       </Card>
     </div>
 
-    {/* O canvas e o pseudocódigo ocupam a maior parte da tela. */}
-    <div className={`min-h-0 flex-1 flex flex-col gap-3 ${showCode ? "md:flex-row" : ""}`}>
-      <Card className="min-h-[220px] min-w-0 flex-1 overflow-hidden p-2 md:p-3">
+    {/* Painéis redimensionáveis: arraste a divisória para ajustar a árvore e o código. */}
+    <div className="min-h-0 flex-1">
+      {showCode ? <ResizablePanelGroup direction="horizontal" className="h-full min-h-0 w-full">
+        <ResizablePanel defaultSize={64} minSize={28} className="min-h-0 min-w-0">
+          <Card className="h-full min-h-[220px] min-w-0 overflow-hidden p-2 md:p-3">
+            <TreeVisualization tree={tree} affectedNodes={operationFinished ? [] : (stepData?.affectedNodes ?? [])}
+              currentStepType={stepData?.type} currentStepData={stepData} currentStep={currentStep}
+              totalSteps={totalSteps} focus={operationFinished ? undefined : insight.focus} animationDuration={Math.min(850, playbackSpeed * .72)}
+              showNavigator={false} compact presentationMousePan detailed={false} isFinalStep={currentStep >= totalSteps - 1}/>
+          </Card>
+        </ResizablePanel>
+        <ResizableHandle withHandle className="mx-1 w-3 cursor-col-resize border border-transparent bg-muted/40 hover:bg-primary/15 focus-visible:bg-primary/20"/>
+        <ResizablePanel defaultSize={36} minSize={20} className="min-h-0 min-w-0">
+          <PseudocodeDisplay algorithm={algorithm} step={stepData} executedLines={executedLines} insight={insight}/>
+        </ResizablePanel>
+      </ResizablePanelGroup> : <Card className="h-full min-h-[220px] min-w-0 overflow-hidden p-2 md:p-3">
         <TreeVisualization tree={tree} affectedNodes={operationFinished ? [] : (stepData?.affectedNodes ?? [])}
           currentStepType={stepData?.type} currentStepData={stepData} currentStep={currentStep}
           totalSteps={totalSteps} focus={operationFinished ? undefined : insight.focus} animationDuration={Math.min(850, playbackSpeed * .72)}
           showNavigator={false} compact presentationMousePan detailed={false} isFinalStep={currentStep >= totalSteps - 1}/>
-      </Card>
-      {showCode && <div className="h-[32vh] min-h-[180px] w-full shrink-0 md:h-full md:w-[360px] lg:w-[400px]">
-        <PseudocodeDisplay algorithm={algorithm} step={stepData} executedLines={executedLines} insight={insight}/>
-      </div>}
+      </Card>}
     </div>
+
+    <footer className="shrink-0 pt-0.5 text-center text-[11px] text-muted-foreground">Desenvolvido por Mara</footer>
   </div>
 }

@@ -59,6 +59,17 @@ export function getVisualIndex(frames: readonly VisualStep[], sourceIndex: numbe
   return Math.max(0, lo - 1)
 }
 
-export const DEFAULT_VISUAL_SPEED = 400
+/** Velocidades compartilhadas pela visualização comum e pelo modo apresentação.
+ * O intervalo é o tempo entre dois passos: quanto menor, mais rápida a reprodução.
+ */
+export const PLAYBACK_RATE_OPTIONS = [
+  { rate: 1, label: '1x', intervalMs: 1000, description: 'Velocidade normal' },
+  { rate: 2, label: '2x', intervalMs: 500, description: 'Duas vezes mais rápida' },
+  { rate: 3, label: '3x', intervalMs: 333, description: 'Três vezes mais rápida' },
+  { rate: 4, label: '4x', intervalMs: 250, description: 'Quatro vezes mais rápida' },
+  { rate: 5, label: '5x', intervalMs: 200, description: 'Cinco vezes mais rápida' },
+] as const
+
+export const DEFAULT_VISUAL_SPEED = PLAYBACK_RATE_OPTIONS[0].intervalMs
 export const VISUAL_MIN_SPEED = 200
 export const VISUAL_MAX_SPEED = 1200

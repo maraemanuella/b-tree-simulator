@@ -1,6 +1,7 @@
 "use client"
 
-import { DEFAULT_VISUAL_SPEED, VISUAL_MIN_SPEED, VISUAL_MAX_SPEED } from "@/lib/visual-playback"
+import { DEFAULT_VISUAL_SPEED } from "@/lib/visual-playback"
+import { PlaybackSpeedControl } from "./playback-speed-control"
 import { Button } from "@/components/ui/button"
 import { Slider } from "@/components/ui/slider"
 import { ChevronLeft, ChevronRight, SkipBack, SkipForward, Play, Pause, RotateCcw } from "lucide-react"
@@ -105,22 +106,8 @@ export function StepNavigator({
         </Button>
       </div>
 
-      <div className="space-y-2 pt-2 border-t">
-          <div className="flex items-center justify-between text-sm">
-            <span className="font-medium">Velocidade da animação</span>
-            <span className="tabular-nums text-muted-foreground">{autoPlaySpeed} ms por etapa</span>
-          </div>
-          <Slider
-            value={[autoPlaySpeed]}
-            onValueChange={(value) => onPlaybackSpeedChange(value[0])}
-            max={VISUAL_MAX_SPEED}
-            min={VISUAL_MIN_SPEED}
-            step={100}
-            inverted
-            thumbLabel="Intervalo da animação visual em milissegundos"
-            className="w-full cursor-pointer"
-          />
-          <div className="flex justify-between text-xs text-muted-foreground"><span>Mais lenta</span><span>Mais rápida</span></div>
+      <div className="border-t pt-3">
+        <PlaybackSpeedControl value={autoPlaySpeed} onChange={onPlaybackSpeedChange} label="Velocidade"/>
       </div>
     </div>
   )

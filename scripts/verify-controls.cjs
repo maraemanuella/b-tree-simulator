@@ -1,5 +1,4 @@
-/** Regression check of the JSX control contract using lightweight component stubs.
- * Not a substitute for mounting React/Radix in a real browser. */
+/** Regression check for navigation and the shared 1x–5x slider speed control. */
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
@@ -25,23 +24,43 @@ function walk(element, predicate) {
   return [...(predicate(element)?[element]:[]),...walk(element.props?.children,predicate)]
 }
 const limits=compile('lib/visual-playback.ts',{})
+assert.deepEqual(limits.PLAYBACK_RATE_OPTIONS.map(option=>[option.label,option.intervalMs]), [['1x',1000],['2x',500],['3x',333],['4x',250],['5x',200]])
+assert.equal(limits.DEFAULT_VISUAL_SPEED,1000)
+const speedControl=compile('components/playback-speed-control.tsx',{
+  '@/lib/visual-playback':limits, '@/components/ui/slider':{Slider:'Slider'}
+})
+for(const [value,rate,expected] of [[1000,1,1000],[500,2,500],[333,3,333],[250,4,250],[200,5,200]]) {
+  let selected
+  const view=speedControl.PlaybackSpeedControl({value,onChange:s=>selected=s})
+  const sliders=walk(view,e=>e.type==='Slider')
+  assert.equal(sliders.length,1)
+  const slider=sliders[0].props
+  assert.deepEqual(slider.value,[rate])
+  assert.equal(slider.min,1)
+  assert.equal(slider.max,5)
+  slider.onValueChange([rate])
+  assert.equal(selected,expected)
+}
 const {StepNavigator}=compile('components/step-navigator.tsx',{
-  '@/lib/visual-playback':limits, '@/components/ui/button':{Button:'Button'}, '@/components/ui/slider':{Slider:'Slider'}
+  '@/lib/visual-playback':limits,
+  './playback-speed-control':{PlaybackSpeedControl:'PlaybackSpeedControl'},
+  '@/components/ui/button':{Button:'Button'}, '@/components/ui/slider':{Slider:'Slider'}
 })
 for(const [totalSteps,currentStep,isAutoPlaying] of [[1,0,false],[7,0,true],[7,3,false],[7,6,false]]) {
   let speed, jumped, toggled=false
   const view=StepNavigator({totalSteps,currentStep,isAutoPlaying,canGoNext:currentStep<totalSteps-1,canGoPrevious:currentStep>0,
-    autoPlaySpeed:400,onPlaybackSpeedChange:s=>speed=s,onGoToStep:i=>jumped=i,onTogglePlayback:()=>toggled=true,
+    autoPlaySpeed:1000,onPlaybackSpeedChange:s=>speed=s,onGoToStep:i=>jumped=i,onTogglePlayback:()=>toggled=true,
     onNextStep(){},onPreviousStep(){},onReset(){},currentStepData:null})
-  const controls=walk(view,e=>e.type==='Slider')
-  assert.equal(controls.length,2, 'speed always present including empty, paused and finished')
-  const [timeline,slider]=controls.map(e=>e.props)
+  const timelines=walk(view,e=>e.type==='Slider')
+  assert.equal(timelines.length,1, 'Only the step timeline remains a slider')
+  const timeline=timelines[0].props
   assert.equal(timeline.disabled,totalSteps<=1)
   assert.equal(timeline.max,Math.max(1,totalSteps-1))
-  assert.equal(slider.min,limits.VISUAL_MIN_SPEED);assert.equal(slider.max,limits.VISUAL_MAX_SPEED)
-  assert.equal(slider.value[0],400);assert.equal(slider.inverted,true);assert.ok(slider.thumbLabel)
-  slider.onValueChange([800]);assert.equal(speed,800)
   timeline.onValueChange([0]);assert.equal(jumped,0)
+  const rate=walk(view,e=>e.type==='PlaybackSpeedControl')[0]
+  assert.ok(rate)
+  assert.equal(rate.props.value,1000)
+  rate.props.onChange(500);assert.equal(speed,500)
   const play=walk(view,e=>e.type==='Button'&&['Pausar reprodução automática','Reprodução automática'].includes(e.props.title))[0]
   assert.equal(play.props.disabled,!isAutoPlaying&&currentStep===totalSteps-1)
   play.props.onClick();assert.ok(toggled)
@@ -51,15 +70,23 @@ assert.match(main,/playbackSpeed=\{playbackSpeed\}/)
 assert.match(main,/onPlaybackSpeedChange=\{setPlaybackSpeed\}/)
 assert.match(main,/setTimeout\(\(\) => goToVisualStep\(visualIndex \+ 1\), playbackSpeed\)/)
 assert.match(main,/playbackSpeed=\{presentationSpeed\} setPlaybackSpeed=\{setPresentationSpeed\}/)
-assert.match(main,/detailed=\{false\}/)
+assert.match(main,/requestFullscreen\(\)/)
+assert.match(main,/Desenvolvido por Mara/)
 const presentation=fs.readFileSync(path.join(root,'components/presentation-mode.tsx'),'utf8')
 assert.match(presentation,/setInterval\(\(\) => nextStepRef\.current\(\), playbackSpeed\)/)
 assert.match(presentation,/clearInterval\(interval\)/)
-assert.doesNotMatch(presentation,/<Slider[^>]*\binverted\b[^>]*thumbLabel="Intervalo da apresentação/)
-assert.match(presentation,/onValueChange=\{\(\[speed\]\) => setPlaybackSpeed\(speed\)\}/)
-assert.match(presentation,/min=\{200\} max=\{3000\}/)
+assert.match(presentation,/<PlaybackSpeedControl/)
+assert.match(presentation,/ResizablePanelGroup direction="horizontal"/)
+assert.match(presentation,/ResizableHandle withHandle/)
+assert.match(presentation,/data-testid="presentation-degree"/)
+assert.match(presentation,/Grau mínimo da árvore/)
+assert.match(presentation,/t = \{minDegree\}/)
+assert.match(presentation,/SequenceDisplay[\s\S]*?presentation-degree/)
+assert.match(presentation,/ArrowRight/)
+assert.match(presentation,/ArrowLeft/)
+assert.match(presentation,/event\.key === "Escape"/)
+assert.match(presentation,/Desenvolvido por Mara/)
 assert.match(presentation,/<PseudocodeDisplay/)
-assert.match(presentation,/xl:flex-row/)
 assert.match(presentation,/SequenceDisplay[\s\S]*?PseudocodeDisplay/)
 assert.match(presentation,/executedLines=\{executedLines\}/)
 const treeView=fs.readFileSync(path.join(root,'components/tree-visualization.tsx'),'utf8')
@@ -70,6 +97,9 @@ assert.match(treeView,/touch-none/)
 const pseudo=fs.readFileSync(path.join(root,'components/pseudocode-display.tsx'),'utf8')
 assert.match(pseudo,/pseudocode-line-active/)
 assert.match(pseudo,/pseudocode-line-executed/)
+assert.match(pseudo,/Aumentar fonte do pseudocódigo/)
+assert.match(pseudo,/Diminuir fonte do pseudocódigo/)
+assert.match(pseudo,/fontSize: `\$\{fontSize\}px`/)
 assert.doesNotMatch(pseudo,/Status da execução|TypeScript/)
 assert.match(main,/isFinalStep=\{visualIndex === visualSteps.length - 1\}/)
-console.log('OK: controle de velocidade, navegação, layout compacto da apresentação, pseudocódigo enxuto e pan/zoom por Pointer Events. Verificação JSX com stubs, sem navegador.')
+console.log('OK: velocidades 1x–5x em slider, navegação, split view, grau mínimo, atalhos e ajuste de fonte do pseudocódigo.')

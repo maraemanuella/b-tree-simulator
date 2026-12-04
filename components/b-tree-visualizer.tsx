@@ -31,8 +31,8 @@ function parseValues(text: string): number[] {
 export function BTreeVisualizer({ className = "" }: { className?: string }) {
   const [inputValue, setInputValue] = useState("")
   const [isPlaying, setIsPlaying] = useState(false)
-  const [playbackSpeed, setPlaybackSpeed] = useState(DEFAULT_VISUAL_SPEED)
-  const [presentationSpeed, setPresentationSpeed] = useState(1000)
+  const [playbackSpeed, setPlaybackSpeed] = useState<number>(DEFAULT_VISUAL_SPEED)
+  const [presentationSpeed, setPresentationSpeed] = useState<number>(DEFAULT_VISUAL_SPEED)
   const [showPresentation, setShowPresentation] = useState(false)
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false)
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(true)
@@ -169,8 +169,18 @@ export function BTreeVisualizer({ className = "" }: { className?: string }) {
 
   const jump = (step: number) => { setIsPlaying(false); goToVisualStep(step) }
   const resetView = (degree?: number) => { setIsPlaying(false); reset(degree) }
+  const openPresentation = () => {
+    setIsPlaying(false)
+    goToVisualStep(visualIndex)
+    // O pedido é disparado diretamente pelo clique para que o navegador autorize
+    // a tela cheia; se não for permitido, a apresentação ainda abre em tela cheia visual.
+    if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+      void document.documentElement.requestFullscreen().catch(() => {})
+    }
+    setShowPresentation(true)
+  }
 
-  return <div className={`min-h-screen bg-background ${className}`}>
+  return <div className={`flex min-h-screen flex-col bg-background ${className}`}>
     {/* Mantém os controles e a disposição, com identidade visual própria. */}
     <header className="border-b border-border bg-card">
       <div className="container mx-auto px-6 py-4 lg:px-8 xl:px-12">
@@ -193,7 +203,7 @@ export function BTreeVisualizer({ className = "" }: { className?: string }) {
         </div>
       </div>
     </header>
-    <div className="container mx-auto px-4 py-6 lg:px-8 xl:px-12">
+    <div className="container mx-auto w-full flex-1 px-4 py-6 lg:px-8 xl:px-12">
       {showPresentation ? <PresentationMode
         playbackSpeed={presentationSpeed} setPlaybackSpeed={setPresentationSpeed} minDegree={minDegree}
         onExit={() => setShowPresentation(false)} tree={currentTree} currentStep={currentStep}
@@ -215,7 +225,7 @@ export function BTreeVisualizer({ className = "" }: { className?: string }) {
                   <Button variant="outline" onClick={handleSearch} className="action-search cursor-pointer">Buscar</Button>
                   <Button variant="outline" onClick={() => resetView()} className="cursor-pointer"><RotateCcw className="w-4 h-4 mr-2"/>Resetar</Button>
                   <Button variant="outline" onClick={handleShare} className="cursor-pointer"><Share2 className="w-4 h-4 mr-2"/>Compartilhar</Button>
-                  <Button variant="outline" onClick={() => { setIsPlaying(false); goToVisualStep(visualIndex); setShowPresentation(true) }} className="cursor-pointer"><Presentation className="w-4 h-4 mr-2"/>Apresentação</Button>
+                  <Button variant="outline" onClick={openPresentation} className="cursor-pointer"><Presentation className="w-4 h-4 mr-2"/>Apresentação</Button>
                 </div>
               </div>
             </Card>
@@ -241,5 +251,6 @@ export function BTreeVisualizer({ className = "" }: { className?: string }) {
         </div>}
       </div>}
     </div>
+    <footer className="border-t border-border py-3 text-center text-xs text-muted-foreground">Desenvolvido por Mara</footer>
   </div>
 }

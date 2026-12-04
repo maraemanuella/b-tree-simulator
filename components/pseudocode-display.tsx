@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { ChevronDown, ChevronUp } from "lucide-react"
+import { ChevronDown, ChevronUp, Plus, Minus } from "lucide-react"
 import type { BTreeStep } from "@/lib/b-tree"
 import { B_TREE_PSEUDOCODE, type AlgorithmName } from "@/lib/b-tree-pseudocode"
 import type { StepInsight } from "@/lib/presentation-insights"
@@ -21,6 +21,7 @@ const shortName = (value: string) => value.replace(/^B-TREE-/, "")
 export function PseudocodeDisplay({ algorithm, step, executedLines = [], insight }: PseudocodeDisplayProps) {
   const activeRef = useRef<HTMLDivElement>(null)
   const [showVariables, setShowVariables] = useState(false)
+  const [fontSize, setFontSize] = useState(12)
   const data = B_TREE_PSEUDOCODE[algorithm] ?? B_TREE_PSEUDOCODE["B-TREE-CREATE"]
   const activeLine = step?.algorithm === algorithm ? step.line : undefined
   const executed = useMemo(
@@ -38,9 +39,24 @@ export function PseudocodeDisplay({ algorithm, step, executedLines = [], insight
 
   return <Card className="h-full min-h-0 p-3 md:p-4 flex flex-col gap-2 overflow-hidden" data-testid="presentation-pseudocode">
     <header className="shrink-0 border-b border-border pb-2 space-y-2">
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="font-mono text-sm font-semibold tracking-tight text-foreground truncate" title={data.title}>{data.title}</h3>
-        {activeLine !== undefined && <span className="text-[11px] text-muted-foreground whitespace-nowrap">Linha {activeLine}</span>}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <h3 className="font-mono text-sm font-semibold tracking-tight text-foreground truncate" title={data.title}>{data.title}</h3>
+          {activeLine !== undefined && <span className="text-[11px] text-muted-foreground whitespace-nowrap">Linha {activeLine}</span>}
+        </div>
+        <div className="flex shrink-0 items-center gap-1" role="group" aria-label="Tamanho da fonte do pseudocódigo">
+          <Button type="button" size="icon" variant="outline" className="h-7 w-7"
+            title="Diminuir fonte do pseudocódigo" aria-label="Diminuir fonte do pseudocódigo"
+            disabled={fontSize <= 10} onClick={() => setFontSize(size => Math.max(10, size - 1))}>
+            <Minus className="h-3.5 w-3.5"/>
+          </Button>
+          <span className="w-9 text-center text-[10px] tabular-nums text-muted-foreground">{fontSize}px</span>
+          <Button type="button" size="icon" variant="outline" className="h-7 w-7"
+            title="Aumentar fonte do pseudocódigo" aria-label="Aumentar fonte do pseudocódigo"
+            disabled={fontSize >= 24} onClick={() => setFontSize(size => Math.min(24, size + 1))}>
+            <Plus className="h-3.5 w-3.5"/>
+          </Button>
+        </div>
       </div>
       {calls.length > 1 && <nav aria-label="Caminho das chamadas do algoritmo" className="flex flex-wrap items-center gap-1 text-[10px] leading-tight">
         {hiddenCalls > 0 && <span className="text-muted-foreground" title={`${hiddenCalls} chamada(s) anterior(es)`}>…</span>}
@@ -68,7 +84,7 @@ export function PseudocodeDisplay({ algorithm, step, executedLines = [], insight
             }`}
           >
             <span className="select-none text-right font-mono text-[11px] tabular-nums text-slate-400">{line.number}</span>
-            <pre className="font-mono text-xs leading-5 whitespace-pre text-inherit">{line.code}</pre>
+            <pre className="font-mono whitespace-pre text-inherit" style={{ fontSize: `${fontSize}px`, lineHeight: `${Math.round(fontSize * 1.6)}px` }}>{line.code}</pre>
           </div>
         })}
       </div>
